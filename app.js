@@ -156,6 +156,130 @@
     });
   }
 
+  /* ---------- Contact Form (AJAX + Resilient Mailto Fallback) ---------- */
+  const contactForm = document.getElementById('contact-form');
+  const submitBtn = document.getElementById('contact-submit-btn');
+  const formStatus = document.getElementById('form-status');
+  const CONTACT_EMAIL = 'hoanglou1204@gmail.com';
+  const FORM_AJAX_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+
+  function showFormSuccess(text) {
+    if (!formStatus) return;
+    formStatus.hidden = false;
+    formStatus.className = 'form-status is-success';
+    formStatus.textContent = text;
+  }
+
+  function showFormFallback(payload) {
+    if (!formStatus) return;
+    const subject = `[Portfolio Inquiry] ${payload.service} — ${payload.name}`;
+    const body = [
+      `Name: ${payload.name}`,
+      `Email: ${payload.email}`,
+      `Service: ${payload.service}`,
+      '',
+      'Project Details:',
+      payload.message
+    ].join('\n');
+
+    const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    formStatus.hidden = false;
+    formStatus.className = 'form-status is-fallback';
+    formStatus.innerHTML = '';
+
+    const msg = document.createElement('div');
+    msg.textContent =
+      'The form relay is temporarily unavailable (HTTP 500), so your brief was kept safely here. Send it in one click:';
+
+    const actions = document.createElement('div');
+    actions.className = 'form-fallback-actions';
+
+    const mailLink = document.createElement('a');
+    mailLink.className = 'btn btn-primary';
+    mailLink.href = mailtoHref;
+    mailLink.textContent = 'Open Pre-filled Email';
+
+    const copyBriefBtn = document.createElement('button');
+    copyBriefBtn.type = 'button';
+    copyBriefBtn.className = 'btn btn-secondary';
+    copyBriefBtn.textContent = 'Copy Brief & Email';
+    copyBriefBtn.addEventListener('click', async () => {
+      const textToCopy = `To: ${CONTACT_EMAIL}\nSubject: ${subject}\n\n${body}`;
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        copyBriefBtn.textContent = 'Copied to Clipboard!';
+      } catch {
+        copyBriefBtn.textContent = CONTACT_EMAIL;
+      }
+    });
+
+    actions.appendChild(mailLink);
+    actions.appendChild(copyBriefBtn);
+    formStatus.appendChild(msg);
+    formStatus.appendChild(actions);
+  }
+
+  if (contactForm && submitBtn && formStatus) {
+    contactForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const fd = new FormData(contactForm);
+      if (String(fd.get('_honey') || '').trim() !== '') {
+        return;
+      }
+
+      const payload = {
+        name: String(fd.get('name') || '').trim(),
+        email: String(fd.get('email') || '').trim(),
+        service: String(fd.get('service') || '').trim(),
+        message: String(fd.get('message') || '').trim(),
+        _subject: String(fd.get('_subject') || 'New Client Inquiry from Hoang Luong Portfolio'),
+        _template: String(fd.get('_template') || 'table')
+      };
+
+      const originalLabel = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+      formStatus.hidden = true;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+
+      try {
+        const res = await fetch(FORM_AJAX_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+
+        if (res.ok && data && (data.success === true || data.success === 'true')) {
+          showFormSuccess('Message sent! Thanks — I will reply to your email within a few hours.');
+          contactForm.reset();
+        } else {
+          showFormFallback(payload);
+        }
+      } catch {
+        showFormFallback(payload);
+      } finally {
+        clearTimeout(timer);
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalLabel;
+      }
+    });
+  }
+
   /* ---------- Subtle Scroll Reveal (Respects Reduced Motion) ---------- */
   const reveals = document.querySelectorAll('.reveal');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

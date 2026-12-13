@@ -881,6 +881,42 @@ h1, h2, h3 {
   margin: 0;
 }
 
+.form-status {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  display: grid;
+  gap: 10px;
+}
+
+.form-status[hidden] {
+  display: none;
+}
+
+.form-status.is-success {
+  background: rgba(22, 163, 74, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  color: #86EFAC;
+}
+
+.form-status.is-fallback {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #FDE68A;
+}
+
+.form-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.form-fallback-actions .btn {
+  padding: 8px 12px;
+  font-size: 0.82rem;
+}
+
 @media (max-width: 980px) {
   .contact-grid {
     grid-template-columns: 1fr;

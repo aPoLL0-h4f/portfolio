@@ -494,7 +494,7 @@
               <div id="copy-status" class="copy-status" role="status" aria-live="polite"></div>
             </div>
 
-            <form class="contact-form" action="https://formsubmit.co/hoanglou1204@gmail.com" method="POST">
+            <form id="contact-form" class="contact-form" action="https://formsubmit.co/hoanglou1204@gmail.com" method="POST">
               <input type="hidden" name="_subject" value="New Client Inquiry from Hoang Luong Portfolio" />
               <input type="hidden" name="_template" value="table" />
               <input type="hidden" name="_next" value="https://apoll0-h4f.github.io/portfolio/#contact" />
@@ -521,7 +521,8 @@
                 <label for="client-message">Project Details (rows, files, deadline)</label>
                 <textarea id="client-message" name="message" required placeholder="Example: 5,000-row CSV export with duplicate contacts and mixed dates, needed within 24h."></textarea>
               </div>
-              <button class="btn btn-primary" type="submit" style="width: 100%;">Send Message to My Inbox</button>
+              <button id="contact-submit-btn" class="btn btn-primary" type="submit" style="width: 100%;">Send Message to My Inbox</button>
+              <div id="form-status" class="form-status" role="status" aria-live="polite" hidden></div>
               <p class="form-note">Direct delivery to hoanglou1204@gmail.com · Typical reply within a few hours.</p>
             </form>
           </div>
