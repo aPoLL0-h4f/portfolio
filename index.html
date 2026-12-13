@@ -461,32 +461,70 @@
     <section id="contact" class="section">
       <div class="container">
         <div class="cta-box reveal">
-          <div>
-            <span class="section-eyebrow">Ready to start?</span>
-            <h2>Have a messy file right now? Let's clean it today.</h2>
+          <div class="contact-grid">
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <div>
+                <span class="section-eyebrow">Ready to start?</span>
+                <h2>Have a messy file right now? Let's clean it today.</h2>
+              </div>
+              <p>
+                Send a quick project brief using the form (delivered straight to my inbox), book securely on Fiverr, Contra, or Upwork, or email <code>hoanglou1204@gmail.com</code> directly.
+              </p>
+              <div class="cta-links">
+                <a class="btn btn-primary" href="https://www.fiverr.com/hoanglou/do-accurate-data-entry-and-excel-spreadsheet-cleanup" target="_blank" rel="noopener noreferrer">
+                  Fiverr Gig
+                </a>
+                <a class="btn btn-secondary" href="https://contra.com/s/Wmk6N6Br-excel-and-csv-data-cleaning-pdf-to-excel-and-automated-kpi-sheets?r=luong_hoang_qsed2uox" target="_blank" rel="noopener noreferrer">
+                  Contra Service
+                </a>
+                <a class="btn btn-secondary" href="https://www.upwork.com/freelancers/~0110a1c8a5c3326eae" target="_blank" rel="noopener noreferrer">
+                  Upwork Profile
+                </a>
+                <a class="btn btn-ghost" href="mailto:hoanglou1204@gmail.com?subject=Project%20Inquiry%20from%20Portfolio">
+                  Email Directly
+                </a>
+                <button class="btn btn-ghost" type="button" id="copy-email-btn" data-email="hoanglou1204@gmail.com">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  Copy Email
+                </button>
+              </div>
+              <div id="copy-status" class="copy-status" role="status" aria-live="polite"></div>
+            </div>
+
+            <form class="contact-form" action="https://formsubmit.co/hoanglou1204@gmail.com" method="POST">
+              <input type="hidden" name="_subject" value="New Client Inquiry from Hoang Luong Portfolio" />
+              <input type="hidden" name="_template" value="table" />
+              <input type="hidden" name="_next" value="https://apoll0-h4f.github.io/portfolio/#contact" />
+              <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" />
+
+              <div class="form-field">
+                <label for="client-name">Your Name</label>
+                <input id="client-name" name="name" type="text" required placeholder="Alex Morgan" autocomplete="name" />
+              </div>
+              <div class="form-field">
+                <label for="client-email">Your Email</label>
+                <input id="client-email" name="email" type="email" required placeholder="alex@company.com" autocomplete="email" />
+              </div>
+              <div class="form-field">
+                <label for="client-service">Service Needed</label>
+                <select id="client-service" name="service">
+                  <option value="Excel / CSV Data Cleaning">Excel / CSV Data Cleaning ($20+)</option>
+                  <option value="PDF Invoices / Tables to Excel">PDF Invoices / Tables to Excel ($20+)</option>
+                  <option value="KPI Dashboard / Python Automation">KPI Dashboard / Python Automation ($35+)</option>
+                  <option value="Responsive Landing Page / Web Fix">Responsive Landing Page / Web Fix ($80+)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="client-message">Project Details (rows, files, deadline)</label>
+                <textarea id="client-message" name="message" required placeholder="Example: 5,000-row CSV export with duplicate contacts and mixed dates, needed within 24h."></textarea>
+              </div>
+              <button class="btn btn-primary" type="submit" style="width: 100%;">Send Message to My Inbox</button>
+              <p class="form-note">Direct delivery to hoanglou1204@gmail.com · Typical reply within a few hours.</p>
+            </form>
           </div>
-          <p>
-            Book securely through Fiverr, Contra, or Upwork — or email me a quick sample file at <code>hoanglou1204@gmail.com</code> for a fast turnaround estimate.
-          </p>
-          <div class="cta-links">
-            <a class="btn btn-primary" href="https://www.fiverr.com/hoanglou/do-accurate-data-entry-and-excel-spreadsheet-cleanup" target="_blank" rel="noopener noreferrer">
-              Fiverr Gig
-            </a>
-            <a class="btn btn-secondary" href="https://contra.com/s/Wmk6N6Br-excel-and-csv-data-cleaning-pdf-to-excel-and-automated-kpi-sheets?r=luong_hoang_qsed2uox" target="_blank" rel="noopener noreferrer">
-              Contra Service
-            </a>
-            <a class="btn btn-secondary" href="https://www.upwork.com/freelancers/~0110a1c8a5c3326eae" target="_blank" rel="noopener noreferrer">
-              Upwork Profile
-            </a>
-            <button class="btn btn-ghost" type="button" id="copy-email-btn" data-email="hoanglou1204@gmail.com">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              Copy Email
-            </button>
-          </div>
-          <div id="copy-status" class="copy-status" role="status" aria-live="polite"></div>
         </div>
       </div>
     </section>
