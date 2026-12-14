@@ -1,6 +1,5 @@
 // Supabase public client configuration (safe to commit; RLS protects all data).
-// Fill these 2 values from Supabase Dashboard -> Project Settings -> API.
 window.VN_EXCEL_SUPABASE_CONFIG = {
-  url: '',
-  anonKey: ''
+  url: 'https://wgwuoljckjkgyqzuedmx.supabase.co',
+  anonKey: 'sb_publishable_5X9Rh_mQbqaJ8t9HKK4ieQ_rRziTehi'
 };
