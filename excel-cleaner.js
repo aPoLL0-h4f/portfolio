@@ -21,9 +21,16 @@
     zaloUrl: 'https://zalo.me/0984953028'
   };
 
-  // shortcut: client-side salted checksum for static hosting; move to a backend API if key sharing becomes an issue
+  // shortcut: client-side salted checksum & localStorage monthly quota for static hosting; move to a backend API if quota/key bypass becomes an issue
   const LICENSE_SALT = 'HL-VNX-2026-K9';
   const STORAGE_KEY = 'vn_excel_cleaner_license_v1';
+  const USAGE_STORAGE_KEY = 'vn_excel_cleaner_usage_v1';
+
+  function getRemainingQuota(plan, usedRows) {
+    if (!plan || plan.code === 'FREE') return PLANS.FREE.limit;
+    if (plan.code === 'MAX') return Infinity;
+    return Math.max(0, plan.limit - Math.max(0, Number(usedRows) || 0));
+  }
 
   const PHONE_HEADER_RE = /(s[đd]t|[đd]i[ệe]n\s*tho[ạa]i|phone|tel|mobile|hotline|zalo)/i;
   const DATE_HEADER_RE = /(ng[àa]y|date|dob|sinh|created|updated|th[ờo]i\s*gian)/i;
@@ -328,6 +335,7 @@
     FREE_ROW_LIMIT: PLANS.FREE.limit,
     fnv1aHex4,
     validateLicenseKey,
+    getRemainingQuota,
     buildVietQrUrl,
     cleanWhitespace,
     normalizeVnPhone,
@@ -387,9 +395,29 @@
     let currentHeaders = [];
     let currentCleanedRows = [];
     let activePlan = PLANS.FREE;
+    let activeKey = null;
     let activeExpiry = null;
     let selectedCheckoutPlan = 'MAX';
     const sessionOrderCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+
+    function getUsedRows(key) {
+      if (!key) return 0;
+      try {
+        const map = JSON.parse(localStorage.getItem(USAGE_STORAGE_KEY) || '{}');
+        return Math.max(0, Number(map[key]) || 0);
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function addUsedRows(key, count) {
+      if (!key || !count) return;
+      try {
+        const map = JSON.parse(localStorage.getItem(USAGE_STORAGE_KEY) || '{}');
+        map[key] = Math.max(0, Number(map[key]) || 0) + count;
+        localStorage.setItem(USAGE_STORAGE_KEY, JSON.stringify(map));
+      } catch (_) {}
+    }
 
     function loadSavedLicense() {
       try {
@@ -398,6 +426,7 @@
         const check = validateLicenseKey(saved);
         if (check.valid) {
           activePlan = check.plan;
+          activeKey = check.key;
           activeExpiry = check.expiresLabel;
         } else {
           localStorage.removeItem(STORAGE_KEY);
@@ -412,7 +441,10 @@
         planBadge.textContent = 'Gói Free · Tối đa 300 dòng';
         planBadge.className = 'plan-pill';
       } else if (activePlan.code === 'PRO') {
-        planBadge.textContent = `PRO · 10.000 dòng · HSD ${activeExpiry}`;
+        const rem = getRemainingQuota(activePlan, getUsedRows(activeKey));
+        planBadge.textContent = rem > 0
+          ? `PRO · Còn ${rem.toLocaleString('vi-VN')}/10.000 dòng · HSD ${activeExpiry}`
+          : `PRO · Hết 10.000 dòng tháng này · HSD ${activeExpiry}`;
         planBadge.className = 'plan-pill is-paid';
       } else {
         planBadge.textContent = `MAX · Không giới hạn · HSD ${activeExpiry}`;
@@ -493,14 +525,17 @@
     }
 
     function updateLimitBanner() {
-      const limit = activePlan.limit;
-      const overLimit = currentCleanedRows.length > limit;
+      const rem = getRemainingQuota(activePlan, getUsedRows(activeKey));
+      const overLimit = currentCleanedRows.length > rem || rem === 0;
       limitBanner.hidden = !overLimit;
       if (overLimit) {
-        const nextHint = activePlan.code === 'FREE'
-          ? 'Nâng cấp Pro (49k/tháng · 10.000 dòng) hoặc Max (79k/tháng · Không giới hạn).'
-          : 'Nâng cấp Max (79k/tháng · Không giới hạn dòng) để xuất toàn bộ file.';
-        limitText.textContent = `File có ${currentCleanedRows.length.toLocaleString('vi-VN')} dòng sạch — gói ${activePlan.name} xuất tối đa ${limit.toLocaleString('vi-VN')} dòng. ${nextHint}`;
+        if (activePlan.code === 'FREE') {
+          limitText.textContent = `File có ${currentCleanedRows.length.toLocaleString('vi-VN')} dòng sạch — gói Free xuất tối đa 300 dòng. Nâng cấp Pro (49k/tháng · tổng 10.000 dòng) hoặc Max (79k/tháng · Không giới hạn).`;
+        } else if (rem === 0) {
+          limitText.textContent = `Bạn đã dùng hết 10.000 dòng của gói Pro trong tháng này. Nâng cấp Max (79k/tháng · Không giới hạn dòng) để tiếp tục xuất file.`;
+        } else {
+          limitText.textContent = `File có ${currentCleanedRows.length.toLocaleString('vi-VN')} dòng sạch — gói Pro còn ${rem.toLocaleString('vi-VN')}/10.000 dòng trong tháng này. Nâng cấp Max (79k/tháng · Không giới hạn) để xuất toàn bộ.`;
+        }
       }
     }
 
@@ -572,14 +607,26 @@
     }
 
     function getExportRows() {
-      return Number.isFinite(activePlan.limit)
-        ? currentCleanedRows.slice(0, activePlan.limit)
-        : currentCleanedRows;
+      const rem = getRemainingQuota(activePlan, getUsedRows(activeKey));
+      if (rem === 0) {
+        showError('Bạn đã dùng hết 10.000 dòng của gói Pro trong tháng này. Nâng cấp gói Max để xuất không giới hạn.');
+        openUpgradeModal('MAX');
+        return null;
+      }
+      const rows = Number.isFinite(rem) ? currentCleanedRows.slice(0, rem) : currentCleanedRows;
+      if (activePlan.code === 'PRO' && rows.length > 0) {
+        addUsedRows(activeKey, rows.length);
+        renderPlanBadge();
+        updateLimitBanner();
+      }
+      return rows;
     }
 
     function exportXlsx() {
       if (!currentCleanedRows.length || typeof XLSX === 'undefined') return;
-      const ws = XLSX.utils.json_to_sheet(getExportRows(), { header: currentHeaders });
+      const rows = getExportRows();
+      if (!rows) return;
+      const ws = XLSX.utils.json_to_sheet(rows, { header: currentHeaders });
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Cleaned_Data');
       XLSX.writeFile(wb, 'du_lieu_sach.xlsx');
@@ -587,13 +634,15 @@
 
     function exportCsv() {
       if (!currentCleanedRows.length) return;
+      const rows = getExportRows();
+      if (!rows) return;
       const csvCell = (v) => {
         const s = String(v ?? '');
         return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
       const lines = [
         currentHeaders.map(csvCell).join(','),
-        ...getExportRows().map((r) => currentHeaders.map((h) => csvCell(r[h])).join(','))
+        ...rows.map((r) => currentHeaders.map((h) => csvCell(r[h])).join(','))
       ];
       const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -660,6 +709,7 @@
         return;
       }
       activePlan = check.plan;
+      activeKey = check.key;
       activeExpiry = check.expiresLabel;
       try { localStorage.setItem(STORAGE_KEY, check.key); } catch (_) {}
       renderPlanBadge();
