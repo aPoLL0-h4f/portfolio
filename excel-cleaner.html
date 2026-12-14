@@ -23,7 +23,7 @@
     }
     .plan-pill, .user-pill { background: var(--color-muted); color: var(--color-foreground); border-color: var(--color-border); font-family: var(--font-heading); }
     .plan-pill.is-paid { background: var(--color-accent-soft); color: var(--color-accent-bright); border-color: var(--color-accent-bright); }
-    .user-pill { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
+    .user-pill { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
     .dropzone {
       border: 2px dashed var(--color-border); border-radius: var(--radius-lg);
       background: var(--color-card); padding: 32px 20px; text-align: center;
@@ -164,8 +164,9 @@
     .pay-status.is-wait { background: var(--color-amber-soft); border-color: rgba(245, 158, 11, 0.45); color: #FDE68A; }
     .pay-status.is-ok { background: var(--color-accent-soft); border-color: var(--color-accent-bright); color: var(--color-accent-bright); }
     .pay-status.is-err { background: var(--color-destructive-soft); border-color: var(--color-destructive); color: #FCA5A5; }
-    .tool-header-cta { display: inline-flex !important; }
-    .nav-actions-wrap { display: flex; align-items: center; gap: 8px; }
+    .tool-header-cta { display: inline-flex !important; white-space: nowrap; padding: 8px 14px; font-size: 0.88rem; }
+    .nav-actions-wrap { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .site-header .brand, .site-header .nav-links a { white-space: nowrap; }
     @media (max-width: 540px) {
       .qr-grid { grid-template-columns: minmax(0, 1fr); }
       .modal-card .btn { white-space: normal; text-align: center; width: 100%; justify-content: center; }

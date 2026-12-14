@@ -298,7 +298,9 @@ begin
 end;
 $$;
 
--- Lock down RPC execution privileges explicitly
+-- Lock down table & RPC privileges explicitly
+grant select on public.subscriptions, public.payment_orders to authenticated;
+
 revoke all on function public.get_my_subscription() from public;
 grant execute on function public.get_my_subscription() to authenticated;
 
