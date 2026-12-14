@@ -13,9 +13,9 @@
   };
 
   const PAYMENT = {
-    bankCode: 'VCB',
-    bankName: 'Vietcombank',
-    accountNo: '9984953028',
+    bankCode: 'MB',
+    bankName: 'MBBank',
+    accountNo: '0984953028',
     accountName: 'LUONG NHAT HOANG',
     zaloUrl: 'https://zalo.me/0984953028'
   };
