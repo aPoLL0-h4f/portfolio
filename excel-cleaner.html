@@ -15,14 +15,15 @@
     .tool-hero h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); line-height: 1.2; margin: 14px 0 12px; }
     .tool-lead { color: var(--color-muted-foreground); max-width: 720px; margin: 0 0 20px; }
     .hero-top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .privacy-badge, .plan-pill {
+    .privacy-badge, .plan-pill, .user-pill {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 12px; border-radius: 999px; font-size: 0.84rem;
       background: var(--color-accent-soft); color: var(--color-accent-bright);
       border: 1px solid rgba(34, 197, 94, 0.35);
     }
-    .plan-pill { background: var(--color-muted); color: var(--color-foreground); border-color: var(--color-border); font-family: var(--font-heading); }
+    .plan-pill, .user-pill { background: var(--color-muted); color: var(--color-foreground); border-color: var(--color-border); font-family: var(--font-heading); }
     .plan-pill.is-paid { background: var(--color-accent-soft); color: var(--color-accent-bright); border-color: var(--color-accent-bright); }
+    .user-pill { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
     .dropzone {
       border: 2px dashed var(--color-border); border-radius: var(--radius-lg);
       background: var(--color-card); padding: 32px 20px; text-align: center;
@@ -107,7 +108,7 @@
     .price-list { list-style: none; padding: 0; margin: 4px 0 12px; display: grid; gap: 6px; font-size: 0.92rem; color: var(--color-muted-foreground); }
     .price-card .btn { margin-top: auto; justify-content: center; }
 
-    /* Upgrade VietQR Modal */
+    /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 100;
       background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px);
@@ -125,6 +126,20 @@
       border: 1px solid var(--color-border); border-radius: var(--radius-sm);
       padding: 6px 10px; font-size: 0.9rem; white-space: nowrap; flex-shrink: 0;
     }
+    .auth-stack { display: grid; gap: 12px; }
+    .auth-divider { display: flex; align-items: center; gap: 10px; color: var(--color-muted-foreground); font-size: 0.84rem; margin: 4px 0; }
+    .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--color-border-subtle); }
+    .text-input {
+      width: 100%; background: var(--color-primary); color: var(--color-foreground);
+      border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+      padding: 10px 12px; font-size: 0.95rem;
+    }
+    .auth-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .status-msg { font-size: 0.88rem; min-height: 1.2em; }
+    .status-msg.is-ok { color: var(--color-accent-bright); }
+    .status-msg.is-err { color: #FCA5A5; }
+    .status-msg.is-wait { color: #FDE68A; }
+
     .plan-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .plan-opt {
       background: var(--color-muted); border: 1px solid var(--color-border);
@@ -138,26 +153,26 @@
     .qr-box img { width: 100%; height: auto; border-radius: 4px; }
     .bank-info { display: grid; gap: 8px; font-size: 0.9rem; min-width: 0; }
     .bank-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--color-muted); padding: 8px 10px; border-radius: var(--radius-sm); }
-    .tool-header-cta { display: inline-flex !important; }
-    @media (max-width: 540px) {
-      .qr-grid { grid-template-columns: minmax(0, 1fr); }
-      .modal-card .btn { white-space: normal; text-align: center; width: 100%; justify-content: center; }
-      .tool-header-cta { padding: 8px 12px; font-size: 0.84rem; }
-    }
     .copy-mini {
       background: var(--color-primary); color: var(--color-accent-bright);
       border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 8px; font-size: 0.78rem;
     }
-    .activate-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle); }
-    .activate-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-    .license-input {
-      flex: 1 1 220px; background: var(--color-primary); color: var(--color-foreground);
-      border: 1px solid var(--color-border); border-radius: var(--radius-sm);
-      padding: 10px 12px; font-family: var(--font-heading); font-size: 0.92rem; text-transform: uppercase;
+    .pay-status {
+      margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-sm);
+      font-size: 0.9rem; background: var(--color-muted); border: 1px solid var(--color-border-subtle);
     }
-    .license-msg { margin-top: 8px; font-size: 0.86rem; min-height: 1.2em; }
-    .license-msg.is-ok { color: var(--color-accent-bright); }
-    .license-msg.is-err { color: #FCA5A5; }
+    .pay-status.is-wait { background: var(--color-amber-soft); border-color: rgba(245, 158, 11, 0.45); color: #FDE68A; }
+    .pay-status.is-ok { background: var(--color-accent-soft); border-color: var(--color-accent-bright); color: var(--color-accent-bright); }
+    .pay-status.is-err { background: var(--color-destructive-soft); border-color: var(--color-destructive); color: #FCA5A5; }
+    .tool-header-cta { display: inline-flex !important; }
+    .nav-actions-wrap { display: flex; align-items: center; gap: 8px; }
+    @media (max-width: 540px) {
+      .qr-grid { grid-template-columns: minmax(0, 1fr); }
+      .modal-card .btn { white-space: normal; text-align: center; width: 100%; justify-content: center; }
+      .auth-btn-row { grid-template-columns: 1fr; }
+      .tool-header-cta { padding: 8px 12px; font-size: 0.84rem; }
+      .user-pill { display: none; }
+    }
     .sr-only-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
   </style>
 </head>
@@ -179,7 +194,10 @@
         <a href="#pricing">Bảng giá</a>
         <a href="https://zalo.me/0984953028" target="_blank" rel="noopener noreferrer">Zalo hỗ trợ</a>
       </nav>
-      <div class="nav-actions">
+      <div class="nav-actions-wrap">
+        <span id="auth-user-pill" class="user-pill" hidden></span>
+        <button id="btn-header-login" class="btn btn-ghost tool-header-cta" type="button" hidden>Đăng nhập</button>
+        <button id="btn-header-logout" class="btn btn-ghost tool-header-cta" type="button" hidden>Đăng xuất</button>
         <button class="btn btn-primary tool-header-cta" type="button" data-open-upgrade="MAX">Nâng cấp Pro / Max</button>
       </div>
     </div>
@@ -188,7 +206,7 @@
   <main class="container">
     <section class="tool-hero">
       <div class="hero-top-row">
-        <span class="privacy-badge">100% chạy trên trình duyệt — File KHÔNG rời máy</span>
+        <span class="privacy-badge">100% xử lý trên trình duyệt — File KHÔNG rời máy</span>
         <span id="plan-badge" class="plan-pill">Gói Free · Tối đa 300 dòng</span>
       </div>
       <h1>Làm sạch &amp; Gộp file <span class="accent-text">Excel / CSV chuẩn VN</span></h1>
@@ -264,8 +282,8 @@
     </section>
 
     <section id="pricing" class="pricing-section">
-      <h2>Bảng giá mở khóa trực tiếp trên web</h2>
-      <p style="margin:0; color:var(--color-muted-foreground); font-size:0.95rem;">Thanh toán VietQR trong 5 giây — nhận mã kích hoạt ngay qua Zalo để mở khóa tức thì.</p>
+      <h2>Bảng giá mở khóa tự động trên web</h2>
+      <p style="margin:0; color:var(--color-muted-foreground); font-size:0.95rem;">Đăng nhập → Quét VietQR → Tự động mở khóa sau 5–15 giây, không cần nhắn tin chờ duyệt.</p>
       <div class="pricing-grid">
         <div class="price-card">
           <strong>Free</strong>
@@ -273,9 +291,9 @@
           <ul class="price-list">
             <li>• Tối đa <strong>300 dòng</strong> / lần xuất</li>
             <li>• Đầy đủ quy tắc chuẩn hóa VN &amp; lọc trùng</li>
-            <li>• Chạy 100% trên trình duyệt, không cần đăng nhập</li>
+            <li>• Dùng ngay không cần đăng nhập</li>
           </ul>
-          <button class="btn btn-ghost" type="button" data-open-upgrade="PRO">Đã có mã? Nhập kích hoạt</button>
+          <a class="btn btn-ghost" href="#dropzone">Dùng miễn phí ngay</a>
         </div>
         <div class="price-card">
           <strong>Pro</strong>
@@ -283,7 +301,7 @@
           <ul class="price-list">
             <li>• Tổng <strong>10.000 dòng / tháng</strong></li>
             <li>• Gộp nhiều file Excel/CSV không giới hạn số file</li>
-            <li>• Phù hợp Kế toán, Sale, HR xử lý bảng tháng</li>
+            <li>• Tự động mở khóa ngay sau khi chuyển khoản</li>
           </ul>
           <button class="btn btn-secondary" type="button" data-open-upgrade="PRO">Mua gói Pro</button>
         </div>
@@ -293,7 +311,7 @@
           <ul class="price-list">
             <li>• <strong>Không giới hạn số dòng</strong></li>
             <li>• Gộp &amp; làm sạch file lớn hàng chục nghìn dòng</li>
-            <li>• Ưu tiên hỗ trợ tùy chỉnh quy tắc qua Zalo</li>
+            <li>• Tự động mở khóa ngay sau khi chuyển khoản</li>
           </ul>
           <button class="btn btn-primary" type="button" data-open-upgrade="MAX">Mua gói Max</button>
         </div>
@@ -301,60 +319,89 @@
     </section>
   </main>
 
-  <!-- In-page VietQR Checkout & License Activation Modal -->
+  <!-- Auth & Auto-VietQR Checkout Modal -->
   <div id="upgrade-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="modal-title">Mở khóa gói Pro / Max</h2>
+        <h2 id="modal-title">Nâng cấp gói Pro / Max</h2>
         <button id="modal-close" class="modal-close" type="button" aria-label="Đóng">Đóng ✕</button>
       </div>
 
-      <div class="plan-switch">
-        <button class="plan-opt" type="button" data-select-plan="PRO">
-          <strong>Gói Pro — 49.000đ/tháng</strong>
-          <span>Tổng 10.000 dòng/tháng</span>
-        </button>
-        <button class="plan-opt is-selected" type="button" data-select-plan="MAX">
-          <strong>Gói Max — 79.000đ/tháng</strong>
-          <span>Không giới hạn dòng</span>
-        </button>
+      <!-- View 0: Graceful fallback before Supabase keys are pasted -->
+      <div id="modal-view-unconfigured" class="auth-stack" hidden>
+        <p style="margin:0; color:var(--color-muted-foreground); font-size:0.95rem;">
+          Hệ thống đăng nhập &amp; thanh toán tự động đang hoàn tất kích hoạt. Trong lúc này, bạn vẫn dùng bản miễn phí (300 dòng) bình thường hoặc nhắn Zalo để được hỗ trợ nâng cấp ngay.
+        </p>
+        <a class="btn btn-primary" style="justify-content:center;" href="https://zalo.me/0984953028" target="_blank" rel="noopener noreferrer">
+          Nhắn Zalo hỗ trợ (0984953028)
+        </a>
       </div>
 
-      <p style="margin:0 0 10px; font-size:0.9rem; font-weight:600;">Bước 1: Quét VietQR chuyển khoản</p>
-      <div class="qr-grid">
-        <div class="qr-box">
-          <img id="vietqr-img" src="" alt="Mã VietQR thanh toán" />
+      <!-- View 1: Login / Signup -->
+      <div id="modal-view-auth" class="auth-stack" hidden>
+        <p style="margin:0; color:var(--color-muted-foreground); font-size:0.92rem;">
+          Đăng nhập để hệ thống gắn gói <strong>Pro / Max</strong> vào tài khoản của bạn và tự động mở khóa sau khi chuyển khoản.
+        </p>
+        <button id="btn-google-login" class="btn btn-primary" style="justify-content:center;" type="button">
+          Tiếp tục với Google (1 bấm)
+        </button>
+        <div class="auth-divider">hoặc bằng Email</div>
+        <input id="auth-email" class="text-input" type="email" placeholder="Email của bạn" autocomplete="email" />
+        <input id="auth-password" class="text-input" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="current-password" />
+        <div class="auth-btn-row">
+          <button id="btn-email-login" class="btn btn-secondary" style="justify-content:center;" type="button">Đăng nhập</button>
+          <button id="btn-email-signup" class="btn btn-ghost" style="justify-content:center;" type="button">Đăng ký mới</button>
         </div>
-        <div class="bank-info">
-          <div class="bank-row"><span>Ngân hàng:</span><strong>Vietcombank</strong></div>
-          <div class="bank-row">
-            <span>STK: <strong>9984953028</strong></span>
-            <button id="btn-copy-stk" class="copy-mini" type="button">Copy</button>
-          </div>
-          <div class="bank-row"><span>Chủ TK:</span><strong>LUONG NHAT HOANG</strong></div>
-          <div class="bank-row"><span>Số tiền:</span><strong id="qr-amount" style="color:var(--color-accent-bright);">79.000đ / tháng</strong></div>
-          <div class="bank-row">
-            <span>Nội dung: <strong id="qr-memo" style="font-family:var(--font-heading);"></strong></span>
-            <button id="btn-copy-memo" class="copy-mini" type="button">Copy</button>
-          </div>
-          <a class="btn btn-primary" style="justify-content:center;" href="https://zalo.me/0984953028" target="_blank" rel="noopener noreferrer">
-            Gửi ảnh bill qua Zalo nhận mã (1–2 phút)
-          </a>
-        </div>
+        <div id="auth-msg" class="status-msg" aria-live="polite"></div>
       </div>
 
-      <div class="activate-box">
-        <label for="license-input" style="font-size:0.9rem; font-weight:600;">Bước 2: Nhập mã kích hoạt đã nhận qua Zalo</label>
-        <div class="activate-row">
-          <input id="license-input" class="license-input" type="text" placeholder="VD: MAX-270114-A7K2-9F3C" autocomplete="off" />
-          <button id="btn-activate" class="btn btn-primary" type="button">Kích hoạt ngay</button>
+      <!-- View 2: Auto-VietQR Checkout (Logged in) -->
+      <div id="modal-view-checkout" hidden>
+        <p style="margin:0 0 12px; font-size:0.86rem; color:var(--color-muted-foreground);">
+          Tài khoản nhận gói: <strong id="checkout-user-email" style="color:var(--color-foreground);"></strong>
+        </p>
+
+        <div class="plan-switch">
+          <button class="plan-opt" type="button" data-select-plan="PRO">
+            <strong>Gói Pro — 49.000đ/tháng</strong>
+            <span>Tổng 10.000 dòng/tháng</span>
+          </button>
+          <button class="plan-opt is-selected" type="button" data-select-plan="MAX">
+            <strong>Gói Max — 79.000đ/tháng</strong>
+            <span>Không giới hạn dòng</span>
+          </button>
         </div>
-        <div id="license-msg" class="license-msg" aria-live="polite"></div>
+
+        <div class="qr-grid">
+          <div class="qr-box">
+            <img id="vietqr-img" src="" alt="Mã VietQR thanh toán" />
+          </div>
+          <div class="bank-info">
+            <div class="bank-row"><span>Ngân hàng:</span><strong>Vietcombank</strong></div>
+            <div class="bank-row">
+              <span>STK: <strong>9984953028</strong></span>
+              <button id="btn-copy-stk" class="copy-mini" type="button">Copy</button>
+            </div>
+            <div class="bank-row"><span>Chủ TK:</span><strong>LUONG NHAT HOANG</strong></div>
+            <div class="bank-row"><span>Số tiền:</span><strong id="qr-amount" style="color:var(--color-accent-bright);">79.000đ / tháng</strong></div>
+            <div class="bank-row">
+              <span>Nội dung: <strong id="qr-memo" style="font-family:var(--font-heading);"></strong></span>
+              <button id="btn-copy-memo" class="copy-mini" type="button">Copy</button>
+            </div>
+            <button id="btn-check-payment" class="btn btn-secondary" style="justify-content:center;" type="button">
+              Tôi đã chuyển khoản — Kiểm tra ngay
+            </button>
+          </div>
+        </div>
+
+        <div id="payment-status-box" class="pay-status is-wait" aria-live="polite"></div>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="excel-cleaner.js"></script>
 </body>
 </html>

@@ -1,7 +1,6 @@
 /* ==========================================================================
-   VN Excel & CSV Cleaner + Merger (100% client-side, zero backend)
-   Supports Free (300 rows), Pro (10,000 rows/mo), Max (Unlimited/mo) via
-   offline checksummed license keys + VietQR checkout modal.
+   VN Excel & CSV Cleaner + Merger (100% client-side file processing)
+   Auth, VietQR Auto-Unlock (SePay webhook), and Pro monthly quota via Supabase.
    ========================================================================== */
 
 (function (root) {
@@ -21,82 +20,42 @@
     zaloUrl: 'https://zalo.me/0984953028'
   };
 
-  // shortcut: client-side salted checksum & localStorage monthly quota for static hosting; move to a backend API if quota/key bypass becomes an issue
-  const LICENSE_SALT = 'HL-VNX-2026-K9';
-  const STORAGE_KEY = 'vn_excel_cleaner_license_v1';
-  const USAGE_STORAGE_KEY = 'vn_excel_cleaner_usage_v1';
-
-  function getRemainingQuota(plan, usedRows) {
-    if (!plan || plan.code === 'FREE') return PLANS.FREE.limit;
-    if (plan.code === 'MAX') return Infinity;
-    return Math.max(0, plan.limit - Math.max(0, Number(usedRows) || 0));
-  }
+  const PENDING_PLAN_KEY = 'vn_excel_pending_upgrade_plan';
+  const POLL_INTERVAL_MS = 3000;
+  const MAX_POLL_TICKS = 300; // 15 minutes
 
   const PHONE_HEADER_RE = /(s[đd]t|[đd]i[ệe]n\s*tho[ạa]i|phone|tel|mobile|hotline|zalo)/i;
   const DATE_HEADER_RE = /(ng[àa]y|date|dob|sinh|created|updated|th[ờo]i\s*gian)/i;
   const MONEY_HEADER_RE = /(ti[ềe]n|gi[áa]|doanh\s*thu|revenue|amount|total|t[ổo]ng|price|cost|chi\s*ph[íi]|l[ươu][ơo]ng|c[ôo]ng\s*n[ợo]|ph[íi])/i;
   const NAME_HEADER_RE = /(t[êe]n|kh[áa]ch|name|client|customer|h[ọo]\s*v[àa]\s*t[êe]n|[đd][ịi]a\s*ch[ỉi]|address)/i;
 
-  function fnv1aHex4(str) {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-    return ((h >>> 16) ^ (h & 0xffff)).toString(16).toUpperCase().padStart(4, '0');
+  function getRemainingQuota(plan, usedRows, customQuota) {
+    if (!plan || plan.code === 'FREE') return PLANS.FREE.limit;
+    if (plan.code === 'MAX') return Infinity;
+    const quota = Number.isFinite(customQuota) && customQuota > 0 ? customQuota : plan.limit;
+    return Math.max(0, quota - Math.max(0, Number(usedRows) || 0));
   }
 
-  function parseYYMMDD(yymmdd) {
-    if (!/^\d{6}$/.test(yymmdd)) return null;
-    const y = 2000 + Number(yymmdd.slice(0, 2));
-    const m = Number(yymmdd.slice(2, 4));
-    const d = Number(yymmdd.slice(4, 6));
-    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
-    const dt = new Date(y, m - 1, d, 23, 59, 59, 999);
-    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
-    return { date: dt, label: `${pad2(d)}/${pad2(m)}/${y}` };
+  function formatIsoDateVN(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
   }
 
-  function validateLicenseKey(rawKey, nowDate) {
-    const key = String(rawKey || '').trim().toUpperCase();
-    const match = key.match(/^(PRO|MAX)-(\d{6})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
-    if (!match) {
-      return { valid: false, reason: 'Định dạng mã không hợp lệ (ví dụ: PRO-270114-A7K2-9F3C).' };
-    }
-    const [, tier, yymmdd, id, checksum] = match;
-    const expected = fnv1aHex4(`${tier}-${yymmdd}-${id}:${LICENSE_SALT}`);
-    if (checksum !== expected) {
-      return { valid: false, reason: 'Mã kích hoạt không đúng. Vui lòng kiểm tra lại từng ký tự.' };
-    }
-    const exp = parseYYMMDD(yymmdd);
-    if (!exp) {
-      return { valid: false, reason: 'Ngày hết hạn trong mã không hợp lệ.' };
-    }
-    const now = nowDate instanceof Date ? nowDate : new Date();
-    if (now.getTime() > exp.date.getTime()) {
-      return { valid: false, expired: true, reason: `Mã gói ${tier} đã hết hạn ngày ${exp.label}. Vui lòng gia hạn bằng VietQR.` };
-    }
-    return {
-      valid: true,
-      key,
-      tier,
-      plan: PLANS[tier],
-      expiresLabel: exp.label
-    };
-  }
-
-  function buildVietQrUrl(planCode, orderCode) {
+  function buildVietQrUrl(planCode, orderCode, overrideAmount) {
     const plan = PLANS[planCode] || PLANS.MAX;
-    const memo = `${plan.code} EXCEL ${orderCode}`;
+    const amount = Number.isFinite(overrideAmount) && overrideAmount > 0 ? overrideAmount : plan.price;
+    const memo = String(orderCode || '').trim().toUpperCase();
     const qs = new URLSearchParams({
-      amount: String(plan.price),
+      amount: String(amount),
       addInfo: memo,
       accountName: PAYMENT.accountName
     });
     return {
       url: `https://img.vietqr.io/image/${PAYMENT.bankCode}-${PAYMENT.accountNo}-compact2.png?${qs.toString()}`,
       memo,
-      amount: plan.price
+      amount
     };
   }
 
@@ -333,9 +292,8 @@
     PLANS,
     PAYMENT,
     FREE_ROW_LIMIT: PLANS.FREE.limit,
-    fnv1aHex4,
-    validateLicenseKey,
     getRemainingQuota,
+    formatIsoDateVN,
     buildVietQrUrl,
     cleanWhitespace,
     normalizeVnPhone,
@@ -374,65 +332,101 @@
     const statDup = document.getElementById('stat-dup');
     const statCells = document.getElementById('stat-cells');
 
-    // Plan & Upgrade Modal elements
+    // Auth & Checkout Modal elements
     const planBadge = document.getElementById('plan-badge');
+    const authUserPill = document.getElementById('auth-user-pill');
+    const headerLoginBtn = document.getElementById('btn-header-login');
+    const headerLogoutBtn = document.getElementById('btn-header-logout');
     const modal = document.getElementById('upgrade-modal');
+    const modalTitle = document.getElementById('modal-title');
     const modalCloseBtn = document.getElementById('modal-close');
+
+    const viewUnconfigured = document.getElementById('modal-view-unconfigured');
+    const viewAuth = document.getElementById('modal-view-auth');
+    const viewCheckout = document.getElementById('modal-view-checkout');
+
+    const googleLoginBtn = document.getElementById('btn-google-login');
+    const authEmailInput = document.getElementById('auth-email');
+    const authPasswordInput = document.getElementById('auth-password');
+    const emailLoginBtn = document.getElementById('btn-email-login');
+    const emailSignupBtn = document.getElementById('btn-email-signup');
+    const authMsgEl = document.getElementById('auth-msg');
+
+    const checkoutUserEmail = document.getElementById('checkout-user-email');
     const qrImg = document.getElementById('vietqr-img');
     const qrAmountEl = document.getElementById('qr-amount');
     const qrMemoEl = document.getElementById('qr-memo');
     const copyStkBtn = document.getElementById('btn-copy-stk');
     const copyMemoBtn = document.getElementById('btn-copy-memo');
-    const licenseInput = document.getElementById('license-input');
-    const activateBtn = document.getElementById('btn-activate');
-    const licenseMsg = document.getElementById('license-msg');
+    const checkNowBtn = document.getElementById('btn-check-payment');
+    const payStatusBox = document.getElementById('payment-status-box');
     const planBtns = document.querySelectorAll('[data-select-plan]');
     const openUpgradeBtns = document.querySelectorAll('[data-open-upgrade]');
 
     const ruleIds = ['opt-trim', 'opt-empty', 'opt-phone', 'opt-date', 'opt-money', 'opt-title', 'opt-dedupe'];
 
+    // Initialize Supabase if configured
+    const cfg = root.VN_EXCEL_SUPABASE_CONFIG || {};
+    const supabaseClient =
+      cfg.url && cfg.anonKey && root.supabase && typeof root.supabase.createClient === 'function'
+        ? root.supabase.createClient(cfg.url, cfg.anonKey)
+        : null;
+
     let loadedDatasets = [];
     let currentHeaders = [];
     let currentCleanedRows = [];
+
+    let currentUser = null;
     let activePlan = PLANS.FREE;
-    let activeKey = null;
-    let activeExpiry = null;
+    let activeExpiryLabel = '';
+    let proUsedRows = 0;
+    let proQuota = PLANS.PRO.limit;
+
     let selectedCheckoutPlan = 'MAX';
-    const sessionOrderCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+    let activeOrderCode = null;
+    let pollTimer = null;
+    let pollTicks = 0;
+    let exportBusy = false;
 
-    function getUsedRows(key) {
-      if (!key) return 0;
-      try {
-        const map = JSON.parse(localStorage.getItem(USAGE_STORAGE_KEY) || '{}');
-        return Math.max(0, Number(map[key]) || 0);
-      } catch (_) {
-        return 0;
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.hidden = !msg;
+    }
+
+    function setAuthMessage(msg, type) {
+      authMsgEl.textContent = msg || '';
+      authMsgEl.className = `status-msg ${type ? 'is-' + type : ''}`.trim();
+    }
+
+    function setPaymentStatus(msg, type) {
+      payStatusBox.textContent = msg || '';
+      payStatusBox.className = `pay-status ${type ? 'is-' + type : ''}`.trim();
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
       }
+      pollTicks = 0;
     }
 
-    function addUsedRows(key, count) {
-      if (!key || !count) return;
-      try {
-        const map = JSON.parse(localStorage.getItem(USAGE_STORAGE_KEY) || '{}');
-        map[key] = Math.max(0, Number(map[key]) || 0) + count;
-        localStorage.setItem(USAGE_STORAGE_KEY, JSON.stringify(map));
-      } catch (_) {}
-    }
-
-    function loadSavedLicense() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (!saved) return;
-        const check = validateLicenseKey(saved);
-        if (check.valid) {
-          activePlan = check.plan;
-          activeKey = check.key;
-          activeExpiry = check.expiresLabel;
-        } else {
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      } catch (_) {
-        // Ignore storage errors in private mode
+    function renderHeaderAuth() {
+      if (!supabaseClient) {
+        authUserPill.hidden = true;
+        headerLoginBtn.hidden = true;
+        headerLogoutBtn.hidden = true;
+        return;
+      }
+      if (currentUser) {
+        authUserPill.textContent = currentUser.email || 'Đã đăng nhập';
+        authUserPill.hidden = false;
+        headerLoginBtn.hidden = true;
+        headerLogoutBtn.hidden = false;
+      } else {
+        authUserPill.hidden = true;
+        headerLoginBtn.hidden = false;
+        headerLogoutBtn.hidden = true;
       }
     }
 
@@ -441,54 +435,147 @@
         planBadge.textContent = 'Gói Free · Tối đa 300 dòng';
         planBadge.className = 'plan-pill';
       } else if (activePlan.code === 'PRO') {
-        const rem = getRemainingQuota(activePlan, getUsedRows(activeKey));
+        const rem = getRemainingQuota(activePlan, proUsedRows, proQuota);
         planBadge.textContent = rem > 0
-          ? `PRO · Còn ${rem.toLocaleString('vi-VN')}/10.000 dòng · HSD ${activeExpiry}`
-          : `PRO · Hết 10.000 dòng tháng này · HSD ${activeExpiry}`;
+          ? `PRO · Còn ${rem.toLocaleString('vi-VN')}/${proQuota.toLocaleString('vi-VN')} dòng · HSD ${activeExpiryLabel}`
+          : `PRO · Hết ${proQuota.toLocaleString('vi-VN')} dòng tháng này · HSD ${activeExpiryLabel}`;
         planBadge.className = 'plan-pill is-paid';
       } else {
-        planBadge.textContent = `MAX · Không giới hạn · HSD ${activeExpiry}`;
+        planBadge.textContent = `MAX · Không giới hạn · HSD ${activeExpiryLabel}`;
         planBadge.className = 'plan-pill is-paid';
       }
     }
 
-    function renderCheckoutPlan(planCode) {
+    async function refreshSubscription() {
+      if (!supabaseClient || !currentUser) {
+        activePlan = PLANS.FREE;
+        activeExpiryLabel = '';
+        proUsedRows = 0;
+        proQuota = PLANS.PRO.limit;
+        renderPlanBadge();
+        updateLimitBanner();
+        return;
+      }
+      const { data, error } = await supabaseClient.rpc('get_my_subscription');
+      if (error || !data) {
+        activePlan = PLANS.FREE;
+      } else if (data.active && PLANS[data.plan]) {
+        activePlan = PLANS[data.plan];
+        activeExpiryLabel = formatIsoDateVN(data.expires_at);
+        proUsedRows = Number(data.pro_used_rows) || 0;
+        proQuota = Number(data.pro_quota) || PLANS.PRO.limit;
+      } else {
+        activePlan = PLANS.FREE;
+        activeExpiryLabel = '';
+        proUsedRows = 0;
+      }
+      renderPlanBadge();
+      updateLimitBanner();
+    }
+
+    function showModalView(viewName) {
+      viewUnconfigured.hidden = viewName !== 'unconfigured';
+      viewAuth.hidden = viewName !== 'auth';
+      viewCheckout.hidden = viewName !== 'checkout';
+    }
+
+    async function createOrderAndShowQr(planCode) {
       selectedCheckoutPlan = planCode === 'PRO' ? 'PRO' : 'MAX';
       planBtns.forEach((btn) => {
         btn.classList.toggle('is-selected', btn.dataset.selectPlan === selectedCheckoutPlan);
       });
-      const qr = buildVietQrUrl(selectedCheckoutPlan, sessionOrderCode);
+      stopPolling();
+      setPaymentStatus('Đang tạo mã đơn hàng & mã VietQR...', 'wait');
+      qrMemoEl.textContent = '...';
+      qrAmountEl.textContent = `${PLANS[selectedCheckoutPlan].price.toLocaleString('vi-VN')}đ / tháng`;
+
+      const { data, error } = await supabaseClient.rpc('create_payment_order', { p_plan: selectedCheckoutPlan });
+      if (error || !data || !data.order_code) {
+        setPaymentStatus('Không tạo được đơn thanh toán. Vui lòng thử lại hoặc nhắn Zalo hỗ trợ.', 'err');
+        return;
+      }
+
+      activeOrderCode = data.order_code;
+      const qr = buildVietQrUrl(data.plan, data.order_code, data.expected_amount);
       qrImg.src = qr.url;
-      qrImg.alt = `Mã VietQR thanh toán gói ${selectedCheckoutPlan} ${qr.amount.toLocaleString('vi-VN')}đ`;
+      qrImg.alt = `Mã VietQR thanh toán gói ${data.plan} ${qr.amount.toLocaleString('vi-VN')}đ`;
       qrAmountEl.textContent = `${qr.amount.toLocaleString('vi-VN')}đ / tháng`;
       qrMemoEl.textContent = qr.memo;
-      licenseInput.placeholder = `VD: ${selectedCheckoutPlan}-270114-A7K2-9F3C`;
+
+      setPaymentStatus('Đang chờ chuyển khoản — hệ thống tự mở khóa sau 5–15 giây khi tiền vào.', 'wait');
+      startPolling();
     }
 
-    function openUpgradeModal(defaultPlan) {
-      if (defaultPlan) renderCheckoutPlan(defaultPlan);
-      else renderCheckoutPlan(selectedCheckoutPlan);
-      licenseMsg.textContent = '';
-      licenseMsg.className = 'license-msg';
+    async function checkOrderStatusOnce() {
+      if (!supabaseClient || !currentUser || !activeOrderCode) return;
+      const { data, error } = await supabaseClient
+        .from('payment_orders')
+        .select('status, plan, paid_amount, expected_amount')
+        .eq('order_code', activeOrderCode)
+        .maybeSingle();
+
+      if (error || !data) return;
+
+      if (data.status === 'paid') {
+        stopPolling();
+        await refreshSubscription();
+        setPaymentStatus(`Thanh toán thành công! Gói ${data.plan} đã được mở khóa tự động (HSD: ${activeExpiryLabel}).`, 'ok');
+      } else if (data.status === 'underpaid') {
+        stopPolling();
+        const paidStr = (data.paid_amount || 0).toLocaleString('vi-VN');
+        const expStr = (data.expected_amount || 0).toLocaleString('vi-VN');
+        setPaymentStatus(`Đã nhận ${paidStr}đ (cần ${expStr}đ). Vui lòng nhắn Zalo 0984953028 kèm mã ${activeOrderCode} để được hỗ trợ ngay.`, 'err');
+      }
+    }
+
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(() => {
+        pollTicks += 1;
+        if (pollTicks > MAX_POLL_TICKS) {
+          stopPolling();
+          setPaymentStatus('Hết thời gian tự kiểm tra. Nếu bạn vừa chuyển khoản, bấm "Kiểm tra ngay".', 'wait');
+          return;
+        }
+        checkOrderStatusOnce();
+      }, POLL_INTERVAL_MS);
+    }
+
+    function openUpgradeModal(defaultPlan, authOnly) {
+      if (defaultPlan) selectedCheckoutPlan = defaultPlan === 'PRO' ? 'PRO' : 'MAX';
+      setAuthMessage('', '');
       modal.hidden = false;
+
+      if (!supabaseClient) {
+        modalTitle.textContent = 'Nâng cấp gói Pro / Max';
+        showModalView('unconfigured');
+        return;
+      }
+
+      if (!currentUser || authOnly) {
+        modalTitle.textContent = 'Đăng nhập để thuê gói Pro / Max';
+        showModalView('auth');
+        return;
+      }
+
+      modalTitle.textContent = 'Thanh toán VietQR tự động';
+      checkoutUserEmail.textContent = currentUser.email || '';
+      showModalView('checkout');
+      createOrderAndShowQr(selectedCheckoutPlan);
     }
 
     function closeUpgradeModal() {
+      stopPolling();
       modal.hidden = true;
     }
 
     function flashCopy(btn, text) {
-      if (!navigator.clipboard) return;
+      if (!navigator.clipboard || !text) return;
       navigator.clipboard.writeText(text).then(() => {
         const old = btn.textContent;
         btn.textContent = 'Đã copy';
         setTimeout(() => { btn.textContent = old; }, 1500);
       });
-    }
-
-    function showError(msg) {
-      errorEl.textContent = msg;
-      errorEl.hidden = !msg;
     }
 
     function readOptions() {
@@ -525,16 +612,16 @@
     }
 
     function updateLimitBanner() {
-      const rem = getRemainingQuota(activePlan, getUsedRows(activeKey));
+      const rem = getRemainingQuota(activePlan, proUsedRows, proQuota);
       const overLimit = currentCleanedRows.length > rem || rem === 0;
       limitBanner.hidden = !overLimit;
       if (overLimit) {
         if (activePlan.code === 'FREE') {
-          limitText.textContent = `File có ${currentCleanedRows.length.toLocaleString('vi-VN')} dòng sạch — gói Free xuất tối đa 300 dòng. Nâng cấp Pro (49k/tháng · tổng 10.000 dòng) hoặc Max (79k/tháng · Không giới hạn).`;
+          limitText.textContent = `File có ${currentCleanedRows.length.toLocaleString('vi-VN')} dòng sạch — gói Free xuất tối đa 300 dòng. Đăng nhập & nâng cấp Pro (49k/tháng · tổng 10.000 dòng) hoặc Max (79k/tháng · Không giới hạn).`;
         } else if (rem === 0) {
-          limitText.textContent = `Bạn đã dùng hết 10.000 dòng của gói Pro trong tháng này. Nâng cấp Max (79k/tháng · Không giới hạn dòng) để tiếp tục xuất file.`;
+          limitText.textContent = `Bạn đã dùng hết ${proQuota.toLocaleString('vi-VN')} dòng của gói Pro trong tháng này. Nâng cấp Max (79k/tháng · Không giới hạn dòng) để tiếp tục xuất file.`;
         } else {
-          limitText.textContent = `File có ${currentCleanedRows.length.toLocaleString('vi-VN')} dòng sạch — gói Pro còn ${rem.toLocaleString('vi-VN')}/10.000 dòng trong tháng này. Nâng cấp Max (79k/tháng · Không giới hạn) để xuất toàn bộ.`;
+          limitText.textContent = `File có ${currentCleanedRows.length.toLocaleString('vi-VN')} dòng sạch — gói Pro còn ${rem.toLocaleString('vi-VN')}/${proQuota.toLocaleString('vi-VN')} dòng tháng này. Nâng cấp Max để xuất toàn bộ.`;
         }
       }
     }
@@ -606,25 +693,47 @@
       runCleaning();
     }
 
-    function getExportRows() {
-      const rem = getRemainingQuota(activePlan, getUsedRows(activeKey));
-      if (rem === 0) {
-        showError('Bạn đã dùng hết 10.000 dòng của gói Pro trong tháng này. Nâng cấp gói Max để xuất không giới hạn.');
-        openUpgradeModal('MAX');
-        return null;
+    async function reserveExportRows() {
+      if (exportBusy) return null;
+      if (activePlan.code === 'FREE') {
+        return currentCleanedRows.slice(0, PLANS.FREE.limit);
       }
-      const rows = Number.isFinite(rem) ? currentCleanedRows.slice(0, rem) : currentCleanedRows;
-      if (activePlan.code === 'PRO' && rows.length > 0) {
-        addUsedRows(activeKey, rows.length);
+      if (activePlan.code === 'MAX') {
+        return currentCleanedRows;
+      }
+      // PRO plan: atomically deduct row count on Supabase (file never leaves browser)
+      if (!supabaseClient || !currentUser) {
+        return currentCleanedRows.slice(0, PLANS.FREE.limit);
+      }
+      exportBusy = true;
+      try {
+        const { data, error } = await supabaseClient.rpc('consume_pro_quota', {
+          p_rows: currentCleanedRows.length
+        });
+        if (error || !data) {
+          showError('Không kiểm tra được hạn mức gói Pro. Vui lòng thử lại.');
+          return null;
+        }
+        proUsedRows = Number(data.used_rows) || proUsedRows;
         renderPlanBadge();
         updateLimitBanner();
+
+        const allowed = Number(data.allowed_rows) || 0;
+        if (allowed <= 0) {
+          showError('Bạn đã dùng hết 10.000 dòng của gói Pro trong tháng này. Nâng cấp gói Max để xuất không giới hạn.');
+          openUpgradeModal('MAX');
+          return null;
+        }
+        return currentCleanedRows.slice(0, allowed);
+      } finally {
+        exportBusy = false;
       }
-      return rows;
     }
 
-    function exportXlsx() {
+    async function exportXlsx() {
       if (!currentCleanedRows.length || typeof XLSX === 'undefined') return;
-      const rows = getExportRows();
+      showError('');
+      const rows = await reserveExportRows();
       if (!rows) return;
       const ws = XLSX.utils.json_to_sheet(rows, { header: currentHeaders });
       const wb = XLSX.utils.book_new();
@@ -632,9 +741,10 @@
       XLSX.writeFile(wb, 'du_lieu_sach.xlsx');
     }
 
-    function exportCsv() {
+    async function exportCsv() {
       if (!currentCleanedRows.length) return;
-      const rows = getExportRows();
+      showError('');
+      const rows = await reserveExportRows();
       if (!rows) return;
       const csvCell = (v) => {
         const s = String(v ?? '');
@@ -653,10 +763,74 @@
       URL.revokeObjectURL(url);
     }
 
-    // Wire events
-    loadSavedLicense();
-    renderPlanBadge();
+    // Auth actions
+    async function handleGoogleLogin() {
+      if (!supabaseClient) return;
+      try { sessionStorage.setItem(PENDING_PLAN_KEY, selectedCheckoutPlan); } catch (_) {}
+      setAuthMessage('Đang chuyển sang đăng nhập Google...', 'wait');
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) setAuthMessage(`Lỗi đăng nhập Google: ${error.message}`, 'err');
+    }
 
+    async function handleEmailAuth(mode) {
+      if (!supabaseClient) return;
+      const email = authEmailInput.value.trim();
+      const password = authPasswordInput.value;
+      if (!email || password.length < 6) {
+        setAuthMessage('Vui lòng nhập email hợp lệ và mật khẩu từ 6 ký tự trở lên.', 'err');
+        return;
+      }
+      setAuthMessage(mode === 'signup' ? 'Đang tạo tài khoản...' : 'Đang đăng nhập...', 'wait');
+      const res = mode === 'signup'
+        ? await supabaseClient.auth.signUp({ email, password })
+        : await supabaseClient.auth.signInWithPassword({ email, password });
+
+      if (res.error) {
+        setAuthMessage(res.error.message, 'err');
+        return;
+      }
+      if (mode === 'signup' && !res.data.session) {
+        setAuthMessage('Đã tạo tài khoản! Vui lòng kiểm tra email để xác nhận rồi đăng nhập lại.', 'ok');
+        return;
+      }
+      currentUser = res.data.user;
+      renderHeaderAuth();
+      await refreshSubscription();
+      openUpgradeModal(selectedCheckoutPlan);
+    }
+
+    async function initAuth() {
+      renderHeaderAuth();
+      renderPlanBadge();
+      if (!supabaseClient) return;
+
+      const { data } = await supabaseClient.auth.getSession();
+      currentUser = data?.session?.user || null;
+      renderHeaderAuth();
+      await refreshSubscription();
+
+      // Resume checkout modal automatically right after Google OAuth redirect
+      if (currentUser) {
+        try {
+          const pendingPlan = sessionStorage.getItem(PENDING_PLAN_KEY);
+          if (pendingPlan) {
+            sessionStorage.removeItem(PENDING_PLAN_KEY);
+            openUpgradeModal(pendingPlan);
+          }
+        } catch (_) {}
+      }
+
+      supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+        currentUser = session?.user || null;
+        renderHeaderAuth();
+        await refreshSubscription();
+      });
+    }
+
+    // Wire events
     fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
     dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('is-dragover'); });
     dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
@@ -689,10 +863,19 @@
     exportCsvBtn.addEventListener('click', exportCsv);
 
     openUpgradeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => openUpgradeModal(btn.dataset.openUpgrade || 'MAX'));
+      btn.addEventListener('click', () => openUpgradeModal(btn.dataset.openUpgrade || 'MAX', false));
     });
+    headerLoginBtn.addEventListener('click', () => openUpgradeModal('MAX', true));
+    headerLogoutBtn.addEventListener('click', async () => {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      renderHeaderAuth();
+      await refreshSubscription();
+    });
+
     planBtns.forEach((btn) => {
-      btn.addEventListener('click', () => renderCheckoutPlan(btn.dataset.selectPlan));
+      btn.addEventListener('click', () => createOrderAndShowQr(btn.dataset.selectPlan));
     });
     modalCloseBtn.addEventListener('click', closeUpgradeModal);
     modal.addEventListener('click', (e) => { if (e.target === modal) closeUpgradeModal(); });
@@ -700,23 +883,12 @@
 
     copyStkBtn.addEventListener('click', () => flashCopy(copyStkBtn, PAYMENT.accountNo));
     copyMemoBtn.addEventListener('click', () => flashCopy(copyMemoBtn, qrMemoEl.textContent));
+    checkNowBtn.addEventListener('click', checkOrderStatusOnce);
 
-    activateBtn.addEventListener('click', () => {
-      const check = validateLicenseKey(licenseInput.value);
-      if (!check.valid) {
-        licenseMsg.textContent = check.reason;
-        licenseMsg.className = 'license-msg is-err';
-        return;
-      }
-      activePlan = check.plan;
-      activeKey = check.key;
-      activeExpiry = check.expiresLabel;
-      try { localStorage.setItem(STORAGE_KEY, check.key); } catch (_) {}
-      renderPlanBadge();
-      updateLimitBanner();
-      licenseMsg.textContent = `Kích hoạt thành công gói ${check.tier} (HSD: ${check.expiresLabel})!`;
-      licenseMsg.className = 'license-msg is-ok';
-      licenseInput.value = '';
-    });
+    googleLoginBtn.addEventListener('click', handleGoogleLogin);
+    emailLoginBtn.addEventListener('click', () => handleEmailAuth('login'));
+    emailSignupBtn.addEventListener('click', () => handleEmailAuth('signup'));
+
+    initAuth();
   });
 })(typeof window !== 'undefined' ? window : globalThis);
