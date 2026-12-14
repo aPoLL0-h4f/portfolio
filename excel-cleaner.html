@@ -11,6 +11,11 @@
   <link rel="stylesheet" href="styles.css" />
   <style>
     [hidden] { display: none !important; }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    main { flex: 1; }
+    .tool-footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .tool-footer-links a { color: var(--color-muted-foreground); transition: color 0.15s; }
+    .tool-footer-links a:hover { color: var(--color-accent-bright); }
     .tool-hero { padding: 40px 0 24px; }
     .tool-hero h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); line-height: 1.2; margin: 14px 0 12px; }
     .tool-lead { color: var(--color-muted-foreground); max-width: 720px; margin: 0 0 20px; }
@@ -348,6 +353,17 @@
       </div>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 Hoàng Lương · Xử lý Excel/CSV 100% trên trình duyệt</span>
+      <div class="tool-footer-links">
+        <a href="index.html">Portfolio</a>
+        <a href="privacy.html">Chính sách bảo mật</a>
+        <a href="https://zalo.me/0984953028" target="_blank" rel="noopener noreferrer">Zalo hỗ trợ (0984953028)</a>
+      </div>
+    </div>
+  </footer>
 
   <!-- Auth & Auto-VietQR Checkout Modal -->
   <div id="upgrade-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
