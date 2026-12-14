@@ -22,8 +22,16 @@
       border: 1px solid rgba(34, 197, 94, 0.35);
     }
     .plan-pill, .user-pill { background: var(--color-muted); color: var(--color-foreground); border-color: var(--color-border); font-family: var(--font-heading); }
-    .plan-pill.is-paid { background: var(--color-accent-soft); color: var(--color-accent-bright); border-color: var(--color-accent-bright); }
-    .user-pill { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
+    .plan-pill.is-paid { background: var(--color-accent-soft); color: var(--color-accent-bright); border-color: var(--color-accent-bright); font-weight: 600; }
+    .plan-pill.is-pro { background: rgba(245, 158, 11, 0.14); color: #FBBF24; border-color: rgba(245, 158, 11, 0.55); font-weight: 600; }
+    .header-plan-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-family: var(--font-heading);
+      font-size: 0.76rem; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; flex-shrink: 0;
+    }
+    .header-plan-badge.is-pro { background: rgba(245, 158, 11, 0.18); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.6); }
+    .header-plan-badge.is-max { background: rgba(34, 197, 94, 0.18); color: var(--color-accent-bright); border: 1px solid var(--color-accent-bright); }
+    .user-pill { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
     .dropzone {
       border: 2px dashed var(--color-border); border-radius: var(--radius-lg);
       background: var(--color-card); padding: 32px 20px; text-align: center;
@@ -103,6 +111,19 @@
       border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; gap: 10px;
     }
     .price-card.featured { border-color: var(--color-accent-bright); background: linear-gradient(180deg, rgba(22, 163, 74, 0.12), var(--color-card)); }
+    .price-card.is-dimmed { opacity: 0.45; filter: grayscale(0.35); pointer-events: none; }
+    .price-card.is-current { opacity: 0.62; border-color: rgba(245, 158, 11, 0.5); pointer-events: none; }
+    .price-card .btn:disabled { cursor: default; opacity: 0.85; }
+    .plan-switch.is-single { grid-template-columns: 1fr; }
+    .pay-success-view { text-align: center; padding: 12px 6px 6px; display: grid; gap: 12px; justify-items: center; }
+    .pay-success-icon {
+      width: 56px; height: 56px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(34, 197, 94, 0.18); border: 2px solid var(--color-accent-bright);
+      color: var(--color-accent-bright); font-size: 1.7rem; font-weight: 700;
+    }
+    .pay-success-view h3 { margin: 0; font-size: 1.25rem; color: var(--color-accent-bright); }
+    .pay-success-view p { margin: 0; color: var(--color-muted-foreground); font-size: 0.94rem; }
     .price-tag { font-family: var(--font-heading); font-size: 1.6rem; font-weight: 700; color: var(--color-foreground); }
     .price-tag span { font-size: 0.88rem; font-weight: 400; color: var(--color-muted-foreground); }
     .price-list { list-style: none; padding: 0; margin: 4px 0 12px; display: grid; gap: 6px; font-size: 0.92rem; color: var(--color-muted-foreground); }
@@ -199,14 +220,15 @@
       </a>
       <nav class="nav-links" aria-label="Điều hướng">
         <a href="index.html">Portfolio</a>
-        <a href="#pricing">Bảng giá</a>
+        <a id="nav-pricing-link" href="#pricing">Bảng giá</a>
         <a href="https://zalo.me/0984953028" target="_blank" rel="noopener noreferrer">Zalo hỗ trợ</a>
       </nav>
       <div class="nav-actions-wrap">
+        <span id="header-plan-badge" class="header-plan-badge" hidden></span>
         <span id="auth-user-pill" class="user-pill" hidden></span>
         <button id="btn-header-login" class="btn btn-ghost tool-header-cta" type="button" hidden>Đăng nhập</button>
         <button id="btn-header-logout" class="btn btn-ghost tool-header-cta" type="button" hidden>Đăng xuất</button>
-        <button class="btn btn-primary tool-header-cta" type="button" data-open-upgrade="MAX">Nâng cấp Pro / Max</button>
+        <button id="btn-header-upgrade" class="btn btn-primary tool-header-cta" type="button" data-open-upgrade="MAX">Nâng cấp Pro / Max</button>
       </div>
     </div>
   </header>
@@ -269,7 +291,7 @@
 
         <div id="limit-banner" class="limit-banner" style="margin-top:14px;" hidden>
           <span id="limit-text"></span>
-          <button class="btn btn-primary" type="button" data-open-upgrade="MAX">Mở khóa Pro / Max ngay</button>
+          <button id="btn-limit-upgrade" class="btn btn-primary" type="button" data-open-upgrade="MAX">Mở khóa Pro / Max ngay</button>
         </div>
 
         <div class="export-bar">
@@ -293,7 +315,7 @@
       <h2>Bảng giá mở khóa tự động trên web</h2>
       <p style="margin:0; color:var(--color-muted-foreground); font-size:0.95rem;">Đăng nhập → Quét VietQR → Tự động mở khóa sau 5–15 giây, không cần nhắn tin chờ duyệt.</p>
       <div class="pricing-grid">
-        <div class="price-card">
+        <div id="price-card-free" class="price-card">
           <strong>Free</strong>
           <div class="price-tag">0đ <span>/ mãi mãi</span></div>
           <ul class="price-list">
@@ -301,9 +323,9 @@
             <li>• Đầy đủ quy tắc chuẩn hóa VN &amp; lọc trùng</li>
             <li>• Dùng ngay không cần đăng nhập</li>
           </ul>
-          <a class="btn btn-ghost" href="#dropzone">Dùng miễn phí ngay</a>
+          <a id="btn-use-free" class="btn btn-ghost" href="#dropzone">Dùng miễn phí ngay</a>
         </div>
-        <div class="price-card">
+        <div id="price-card-pro" class="price-card">
           <strong>Pro</strong>
           <div class="price-tag">49.000đ <span>/ tháng</span></div>
           <ul class="price-list">
@@ -311,9 +333,9 @@
             <li>• Gộp nhiều file Excel/CSV không giới hạn số file</li>
             <li>• Tự động mở khóa ngay sau khi chuyển khoản</li>
           </ul>
-          <button class="btn btn-secondary" type="button" data-open-upgrade="PRO">Mua gói Pro</button>
+          <button id="btn-buy-pro" class="btn btn-secondary" type="button" data-open-upgrade="PRO">Mua gói Pro</button>
         </div>
-        <div class="price-card featured">
+        <div id="price-card-max" class="price-card featured">
           <strong style="color:var(--color-accent-bright);">Max · Phổ biến nhất</strong>
           <div class="price-tag">79.000đ <span>/ tháng</span></div>
           <ul class="price-list">
@@ -321,7 +343,7 @@
             <li>• Gộp &amp; làm sạch file lớn hàng chục nghìn dòng</li>
             <li>• Tự động mở khóa ngay sau khi chuyển khoản</li>
           </ul>
-          <button class="btn btn-primary" type="button" data-open-upgrade="MAX">Mua gói Max</button>
+          <button id="btn-buy-max" class="btn btn-primary" type="button" data-open-upgrade="MAX">Mua gói Max</button>
         </div>
       </div>
     </section>
@@ -410,12 +432,20 @@
 
         <div id="payment-status-box" class="pay-status is-wait" aria-live="polite"></div>
       </div>
+
+      <!-- View 3: Payment Success (hides QR, auto-closes after 2.5s) -->
+      <div id="modal-view-success" class="pay-success-view" hidden>
+        <div class="pay-success-icon" aria-hidden="true">✓</div>
+        <h3 id="success-plan-title">Nâng cấp thành công!</h3>
+        <p id="success-plan-desc"></p>
+        <button id="btn-success-start" class="btn btn-primary" type="button">Bắt đầu dùng ngay</button>
+      </div>
     </div>
   </div>
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=20261214mb"></script>
-  <script src="excel-cleaner.js?v=20261214mb"></script>
+  <script src="supabase-config.js?v=20261214ui"></script>
+  <script src="excel-cleaner.js?v=20261214ui"></script>
 </body>
 </html>

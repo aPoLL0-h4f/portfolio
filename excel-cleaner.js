@@ -334,6 +334,16 @@
 
     // Auth & Checkout Modal elements
     const planBadge = document.getElementById('plan-badge');
+    const headerPlanBadge = document.getElementById('header-plan-badge');
+    const navPricingLink = document.getElementById('nav-pricing-link');
+    const headerUpgradeBtn = document.getElementById('btn-header-upgrade');
+    const limitUpgradeBtn = document.getElementById('btn-limit-upgrade');
+    const pricingSection = document.getElementById('pricing');
+    const priceCardFree = document.getElementById('price-card-free');
+    const priceCardPro = document.getElementById('price-card-pro');
+    const btnUseFree = document.getElementById('btn-use-free');
+    const btnBuyPro = document.getElementById('btn-buy-pro');
+    const btnBuyMax = document.getElementById('btn-buy-max');
     const authUserPill = document.getElementById('auth-user-pill');
     const headerLoginBtn = document.getElementById('btn-header-login');
     const headerLogoutBtn = document.getElementById('btn-header-logout');
@@ -344,6 +354,12 @@
     const viewUnconfigured = document.getElementById('modal-view-unconfigured');
     const viewAuth = document.getElementById('modal-view-auth');
     const viewCheckout = document.getElementById('modal-view-checkout');
+    const viewSuccess = document.getElementById('modal-view-success');
+    const successPlanTitle = document.getElementById('success-plan-title');
+    const successPlanDesc = document.getElementById('success-plan-desc');
+    const successStartBtn = document.getElementById('btn-success-start');
+    const planSwitchEl = viewCheckout.querySelector('.plan-switch');
+    const planProOptBtn = viewCheckout.querySelector('[data-select-plan="PRO"]');
 
     const googleLoginBtn = document.getElementById('btn-google-login');
     const authEmailInput = document.getElementById('auth-email');
@@ -386,6 +402,7 @@
     let activeOrderCode = null;
     let pollTimer = null;
     let pollTicks = 0;
+    let successCloseTimer = null;
     let exportBusy = false;
 
     function showError(msg) {
@@ -431,18 +448,60 @@
     }
 
     function renderPlanBadge() {
-      if (activePlan.code === 'FREE') {
+      const code = activePlan.code;
+
+      if (code === 'FREE') {
         planBadge.textContent = 'Gói Free · Tối đa 300 dòng';
         planBadge.className = 'plan-pill';
-      } else if (activePlan.code === 'PRO') {
+        headerPlanBadge.hidden = true;
+        headerPlanBadge.className = 'header-plan-badge';
+      } else if (code === 'PRO') {
         const rem = getRemainingQuota(activePlan, proUsedRows, proQuota);
         planBadge.textContent = rem > 0
-          ? `PRO · Còn ${rem.toLocaleString('vi-VN')}/${proQuota.toLocaleString('vi-VN')} dòng · HSD ${activeExpiryLabel}`
-          : `PRO · Hết ${proQuota.toLocaleString('vi-VN')} dòng tháng này · HSD ${activeExpiryLabel}`;
-        planBadge.className = 'plan-pill is-paid';
+          ? `★ PRO · Còn ${rem.toLocaleString('vi-VN')}/${proQuota.toLocaleString('vi-VN')} dòng · HSD ${activeExpiryLabel}`
+          : `★ PRO · Hết ${proQuota.toLocaleString('vi-VN')} dòng tháng này · HSD ${activeExpiryLabel}`;
+        planBadge.className = 'plan-pill is-pro';
+        headerPlanBadge.textContent = '★ PRO';
+        headerPlanBadge.className = 'header-plan-badge is-pro';
+        headerPlanBadge.hidden = false;
       } else {
-        planBadge.textContent = `MAX · Không giới hạn · HSD ${activeExpiryLabel}`;
+        planBadge.textContent = `✦ MAX · Không giới hạn · HSD ${activeExpiryLabel}`;
         planBadge.className = 'plan-pill is-paid';
+        headerPlanBadge.textContent = '✦ MAX';
+        headerPlanBadge.className = 'header-plan-badge is-max';
+        headerPlanBadge.hidden = false;
+      }
+
+      // Plan-aware Header CTA, Nav link & Pricing section
+      const isMax = code === 'MAX';
+      const isPro = code === 'PRO';
+
+      if (pricingSection) pricingSection.hidden = isMax;
+      if (navPricingLink) navPricingLink.hidden = isMax;
+      if (headerUpgradeBtn) {
+        headerUpgradeBtn.hidden = isMax;
+        headerUpgradeBtn.textContent = isPro ? 'Nâng cấp Max' : 'Nâng cấp Pro / Max';
+      }
+      if (limitUpgradeBtn) {
+        limitUpgradeBtn.hidden = isMax;
+        limitUpgradeBtn.textContent = isPro ? 'Nâng cấp Max ngay' : 'Mở khóa Pro / Max ngay';
+      }
+
+      if (priceCardFree) priceCardFree.classList.toggle('is-dimmed', isPro);
+      if (btnUseFree) btnUseFree.textContent = isPro ? 'Đã nâng cấp cao hơn' : 'Dùng miễn phí ngay';
+
+      if (priceCardPro) priceCardPro.classList.toggle('is-current', isPro);
+      if (btnBuyPro) {
+        btnBuyPro.disabled = isPro;
+        btnBuyPro.textContent = isPro ? '✓ Đang sử dụng' : 'Mua gói Pro';
+      }
+      if (btnBuyMax) {
+        btnBuyMax.textContent = isPro ? 'Nâng cấp gói Max' : 'Mua gói Max';
+      }
+
+      if (planProOptBtn && planSwitchEl) {
+        planProOptBtn.hidden = isPro;
+        planSwitchEl.classList.toggle('is-single', isPro);
       }
     }
 
@@ -477,6 +536,7 @@
       viewUnconfigured.hidden = viewName !== 'unconfigured';
       viewAuth.hidden = viewName !== 'auth';
       viewCheckout.hidden = viewName !== 'checkout';
+      viewSuccess.hidden = viewName !== 'success';
     }
 
     async function createOrderAndShowQr(planCode) {
@@ -519,7 +579,16 @@
       if (data.status === 'paid') {
         stopPolling();
         await refreshSubscription();
-        setPaymentStatus(`Thanh toán thành công! Gói ${data.plan} đã được mở khóa tự động (HSD: ${activeExpiryLabel}).`, 'ok');
+        modalTitle.textContent = 'Thanh toán thành công';
+        successPlanTitle.textContent = `Đã mở khóa gói ${data.plan}!`;
+        successPlanDesc.textContent = data.plan === 'MAX'
+          ? `Tài khoản của bạn đã kích hoạt gói MAX (Không giới hạn dòng · HSD ${activeExpiryLabel}).`
+          : `Tài khoản của bạn đã kích hoạt gói PRO (10.000 dòng/tháng · HSD ${activeExpiryLabel}).`;
+        showModalView('success');
+        if (successCloseTimer) clearTimeout(successCloseTimer);
+        successCloseTimer = setTimeout(() => {
+          closeUpgradeModal();
+        }, 2500);
       } else if (data.status === 'underpaid') {
         stopPolling();
         const paidStr = (data.paid_amount || 0).toLocaleString('vi-VN');
@@ -558,7 +627,18 @@
         return;
       }
 
-      modalTitle.textContent = 'Thanh toán VietQR tự động';
+      if (activePlan.code === 'MAX') {
+        closeUpgradeModal();
+        return;
+      }
+
+      if (activePlan.code === 'PRO') {
+        selectedCheckoutPlan = 'MAX';
+      }
+
+      modalTitle.textContent = activePlan.code === 'PRO'
+        ? 'Nâng cấp lên gói Max'
+        : 'Thanh toán VietQR tự động';
       checkoutUserEmail.textContent = currentUser.email || '';
       showModalView('checkout');
       createOrderAndShowQr(selectedCheckoutPlan);
@@ -566,6 +646,10 @@
 
     function closeUpgradeModal() {
       stopPolling();
+      if (successCloseTimer) {
+        clearTimeout(successCloseTimer);
+        successCloseTimer = null;
+      }
       modal.hidden = true;
     }
 
@@ -878,6 +962,7 @@
       btn.addEventListener('click', () => createOrderAndShowQr(btn.dataset.selectPlan));
     });
     modalCloseBtn.addEventListener('click', closeUpgradeModal);
+    if (successStartBtn) successStartBtn.addEventListener('click', closeUpgradeModal);
     modal.addEventListener('click', (e) => { if (e.target === modal) closeUpgradeModal(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeUpgradeModal(); });
 
