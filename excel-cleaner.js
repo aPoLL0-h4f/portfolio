@@ -430,6 +430,7 @@
       qrImg.alt = `Mã VietQR thanh toán gói ${selectedCheckoutPlan} ${qr.amount.toLocaleString('vi-VN')}đ`;
       qrAmountEl.textContent = `${qr.amount.toLocaleString('vi-VN')}đ / tháng`;
       qrMemoEl.textContent = qr.memo;
+      licenseInput.placeholder = `VD: ${selectedCheckoutPlan}-270114-A7K2-9F3C`;
     }
 
     function openUpgradeModal(defaultPlan) {

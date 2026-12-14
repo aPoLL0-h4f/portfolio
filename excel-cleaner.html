@@ -123,7 +123,7 @@
     .modal-close {
       background: var(--color-muted); color: var(--color-foreground);
       border: 1px solid var(--color-border); border-radius: var(--radius-sm);
-      padding: 6px 10px; font-size: 0.9rem;
+      padding: 6px 10px; font-size: 0.9rem; white-space: nowrap; flex-shrink: 0;
     }
     .plan-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .plan-opt {
@@ -134,11 +134,16 @@
     .plan-opt strong { display: block; font-size: 0.96rem; }
     .plan-opt span { font-size: 0.82rem; color: var(--color-muted-foreground); }
     .qr-grid { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: center; }
-    @media (max-width: 540px) { .qr-grid { grid-template-columns: 1fr; text-align: center; } }
     .qr-box { background: #FFFFFF; padding: 8px; border-radius: var(--radius-sm); max-width: 200px; margin: 0 auto; }
     .qr-box img { width: 100%; height: auto; border-radius: 4px; }
-    .bank-info { display: grid; gap: 8px; font-size: 0.9rem; }
+    .bank-info { display: grid; gap: 8px; font-size: 0.9rem; min-width: 0; }
     .bank-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--color-muted); padding: 8px 10px; border-radius: var(--radius-sm); }
+    .tool-header-cta { display: inline-flex !important; }
+    @media (max-width: 540px) {
+      .qr-grid { grid-template-columns: minmax(0, 1fr); }
+      .modal-card .btn { white-space: normal; text-align: center; width: 100%; justify-content: center; }
+      .tool-header-cta { padding: 8px 12px; font-size: 0.84rem; }
+    }
     .copy-mini {
       background: var(--color-primary); color: var(--color-accent-bright);
       border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 8px; font-size: 0.78rem;
@@ -175,7 +180,7 @@
         <a href="https://zalo.me/0984953028" target="_blank" rel="noopener noreferrer">Zalo hỗ trợ</a>
       </nav>
       <div class="nav-actions">
-        <button class="btn btn-primary" type="button" data-open-upgrade="MAX">Nâng cấp Pro / Max</button>
+        <button class="btn btn-primary tool-header-cta" type="button" data-open-upgrade="MAX">Nâng cấp Pro / Max</button>
       </div>
     </div>
   </header>
