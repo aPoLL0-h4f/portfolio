@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Công cụ Làm Sạch &amp; Gộp Excel/CSV Chuẩn VN — Hoàng Lương</title>
+  <meta name="description" content="Miễn phí làm sạch, chuẩn hóa SĐT VN, ngày DD/MM/YYYY, tiền tệ, lọc trùng và gộp nhiều file Excel/CSV ngay trên trình duyệt. 100% bảo mật, không gửi file lên server." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .tool-hero { padding: 48px 0 28px; }
+    .tool-hero h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); line-height: 1.2; margin: 14px 0 12px; }
+    .tool-lead { color: var(--color-muted-foreground); max-width: 720px; margin: 0 0 20px; }
+    .privacy-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.85rem;
+      background: var(--color-accent-soft); color: var(--color-accent-bright);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .dropzone {
+      border: 2px dashed var(--color-border); border-radius: var(--radius-lg);
+      background: var(--color-card); padding: 32px 20px; text-align: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.is-dragover { border-color: var(--color-accent-bright); background: var(--color-card-hover); }
+    .dropzone-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 16px; }
+    .file-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; justify-content: center; }
+    .file-chip {
+      font-family: var(--font-heading); font-size: 0.82rem;
+      background: var(--color-muted); border: 1px solid var(--color-border-subtle);
+      padding: 4px 10px; border-radius: 999px; color: var(--color-foreground);
+    }
+    .tool-error {
+      margin-top: 14px; padding: 12px 16px; border-radius: var(--radius-sm);
+      background: var(--color-destructive-soft); border: 1px solid var(--color-destructive);
+      color: #FCA5A5; font-size: 0.92rem;
+    }
+    .tool-workspace { margin-top: 24px; display: grid; gap: 20px; }
+    .panel-card {
+      background: var(--color-card); border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-md); padding: 20px;
+    }
+    .rules-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px; margin-top: 12px;
+    }
+    .rule-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; border-radius: var(--radius-sm);
+      background: var(--color-muted); border: 1px solid var(--color-border-subtle);
+      cursor: pointer; font-size: 0.92rem;
+    }
+    .rule-item input { margin-top: 4px; accent-color: var(--color-accent-bright); }
+    .dedupe-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--color-border-subtle);
+    }
+    .dedupe-select {
+      background: var(--color-primary); color: var(--color-foreground);
+      border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+      padding: 8px 12px; font-size: 0.92rem;
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+    }
+    .stat-box {
+      background: var(--color-muted); border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-sm); padding: 14px 16px;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--color-muted-foreground); display: block; }
+    .stat-val { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; color: var(--color-foreground); }
+    .stat-val.accent { color: var(--color-accent-bright); }
+    .export-bar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      margin-top: 16px;
+    }
+    .limit-banner {
+      padding: 14px 16px; border-radius: var(--radius-sm);
+      background: var(--color-amber-soft); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #FDE68A; font-size: 0.92rem; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .preview-wrap { overflow-x: auto; margin-top: 12px; max-height: 420px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); }
+    .preview-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .preview-table th, .preview-table td {
+      padding: 8px 12px; border-bottom: 1px solid var(--color-border-subtle);
+      text-align: left; white-space: nowrap;
+    }
+    .preview-table th { background: var(--color-primary); position: sticky; top: 0; font-family: var(--font-heading); font-size: 0.8rem; }
+    .preview-table td.row-idx { color: var(--color-muted-foreground); font-family: var(--font-heading); }
+    .cta-box {
+      margin: 36px 0 56px; padding: 24px; border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.14), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-box h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    .cta-box p { margin: 0; color: var(--color-muted-foreground); max-width: 620px; font-size: 0.95rem; }
+    .sr-only-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <path d="M3 9h18"></path>
+            <path d="M9 21V9"></path>
+          </svg>
+        </span>
+        <span>hoang.luong // tools</span>
+      </a>
+      <nav class="nav-links" aria-label="Điều hướng">
+        <a href="index.html">Portfolio</a>
+        <a href="index.html#portfolio">File mẫu</a>
+        <a href="index.html#contact">Liên hệ thuê làm</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="tool-hero">
+      <span class="privacy-badge">100% chạy trên trình duyệt — File KHÔNG rời máy tính của bạn</span>
+      <h1>Làm sạch &amp; Gộp file <span class="accent-text">Excel / CSV chuẩn VN</span></h1>
+      <p class="tool-lead">
+        Tự động chuẩn hóa số điện thoại VN (<code>+84</code>/<code>84</code> → <code>0...</code>), ngày <code>DD/MM/YYYY</code>, tiền tệ VNĐ ra số tính <code>SUM</code> được, lọc trùng và gộp nhiều file trong vài giây.
+      </p>
+
+      <div id="dropzone" class="dropzone">
+        <p style="margin:0; font-weight:600; font-size:1.05rem;">Kéo thả 1 hoặc nhiều file <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code> vào đây</p>
+        <p style="margin:6px 0 0; color:var(--color-muted-foreground); font-size:0.9rem;">Gộp nhiều file tự động giữ tên file nguồn ở cột <code>_Nguon_File</code></p>
+        <div class="dropzone-actions">
+          <label class="btn btn-primary" for="file-input">Chọn file từ máy</label>
+          <input id="file-input" class="sr-only-input" type="file" accept=".xlsx,.xls,.csv" multiple />
+          <button id="btn-sample" class="btn btn-secondary" type="button">Thử ngay bằng file mẫu bị lỗi</button>
+          <button id="btn-clear" class="btn btn-ghost" type="button">Xóa danh sách</button>
+        </div>
+        <div id="file-list" class="file-list" aria-live="polite"></div>
+      </div>
+
+      <div id="tool-error" class="tool-error" role="alert" hidden></div>
+    </section>
+
+    <section id="tool-workspace" class="tool-workspace" hidden>
+      <div class="panel-card">
+        <strong style="font-size:1rem;">1. Chọn quy tắc làm sạch</strong>
+        <div class="rules-grid">
+          <label class="rule-item"><input id="opt-trim" type="checkbox" checked /><span>Xóa khoảng trắng thừa &amp; ký tự ẩn</span></label>
+          <label class="rule-item"><input id="opt-empty" type="checkbox" checked /><span>Xóa dòng hoàn toàn trống</span></label>
+          <label class="rule-item"><input id="opt-phone" type="checkbox" checked /><span>Chuẩn hóa SĐT VN (→ <code>0xxxxxxxxx</code>)</span></label>
+          <label class="rule-item"><input id="opt-date" type="checkbox" checked /><span>Chuẩn hóa ngày → <code>DD/MM/YYYY</code></span></label>
+          <label class="rule-item"><input id="opt-money" type="checkbox" checked /><span>Tách chữ <code>đ/VNĐ</code> thành số sạch</span></label>
+          <label class="rule-item"><input id="opt-title" type="checkbox" /><span>Viết hoa chữ đầu cột Tên / Địa chỉ</span></label>
+        </div>
+        <div class="dedupe-row">
+          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+            <input id="opt-dedupe" type="checkbox" checked style="accent-color:var(--color-accent-bright);" />
+            <span>Lọc dòng trùng lặp:</span>
+          </label>
+          <select id="dedupe-key" class="dedupe-select" aria-label="Cột lọc trùng">
+            <option value="__ALL__">Toàn bộ dòng giống nhau</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="stats-grid">
+          <div class="stat-box"><span class="stat-label">Tổng dòng gốc</span><span id="stat-orig" class="stat-val">0</span></div>
+          <div class="stat-box"><span class="stat-label">Dòng sạch còn lại</span><span id="stat-clean" class="stat-val accent">0</span></div>
+          <div class="stat-box"><span class="stat-label">Dòng trùng / trống đã xóa</span><span id="stat-dup" class="stat-val">0</span></div>
+          <div class="stat-box"><span class="stat-label">Số ô đã tự động sửa</span><span id="stat-cells" class="stat-val accent">0</span></div>
+        </div>
+
+        <div id="limit-banner" class="limit-banner" style="margin-top:14px;" hidden>
+          <span id="limit-text"></span>
+          <a class="btn btn-primary" href="mailto:hoanglou1204@gmail.com?subject=Dang%20ky%20ban%20Excel%20Cleaner%20Offline%20khong%20gioi%20han">Nhận bản Offline không giới hạn (149k)</a>
+        </div>
+
+        <div class="export-bar">
+          <span style="color:var(--color-muted-foreground); font-size:0.9rem;">Xem trước tối đa 30 dòng đầu tiên:</span>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-export-xlsx" class="btn btn-primary" type="button">Tải file sạch (.XLSX)</button>
+            <button id="btn-export-csv" class="btn btn-secondary" type="button">Tải CSV chuẩn tiếng Việt</button>
+          </div>
+        </div>
+
+        <div class="preview-wrap">
+          <table class="preview-table">
+            <thead id="preview-head"></thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>File vài chục nghìn dòng hoặc cần gộp báo cáo định kỳ?</h2>
+        <p>
+          • <strong>Bản Offline không giới hạn dòng (149k dùng trọn đời):</strong> 1 file HTML chạy thẳng trên máy không cần mạng.<br />
+          • <strong>Xử lý / code tool riêng theo yêu cầu (từ 150k):</strong> Bóc tách PDF sang Excel, đối soát đơn Shopee/TikTok, tự động hóa Python.
+        </p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn btn-primary" href="mailto:hoanglou1204@gmail.com?subject=Can%20ho%20tro%20xu%20ly%20Excel%20%2F%20Ban%20Offline">Gửi email cho Hoàng</a>
+        <a class="btn btn-secondary" href="index.html#contact">Xem Portfolio &amp; Form liên hệ</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="excel-cleaner.js"></script>
+</body>
+</html>
